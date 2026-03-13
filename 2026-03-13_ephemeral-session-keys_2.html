@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ISO 7816-4 · Ephemeral Session Keys</title>
+  <style>
+    :root {
+      --bg:       #f8f9fa;
+      --fg:       #1a1a2e;
+      --accent:   #0f3460;
+      --accent2:  #e94560;
+      --code-bg:  #1e1e2e;
+      --code-fg:  #cdd6f4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1.4rem 2rem;
+      border-bottom: 4px solid var(--accent2);
+    }
+    header .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-bottom: 0.25rem;
+    }
+    header h1 { font-size: 1.55rem; font-weight: 700; }
+    header p  { margin-top: 0.35rem; opacity: 0.82; font-size: 0.93rem; }
+
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    h2 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      border-left: 4px solid var(--accent2);
+      padding-left: 0.6rem;
+      margin: 2.2rem 0 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    p { margin-bottom: 0.75rem; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      margin: 0.5rem 0 1.2rem;
+    }
+    th {
+      background: var(--accent);
+      color: #fff;
+      text-align: left;
+      padding: 0.42rem 0.75rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 0.42rem 0.75rem;
+      border-bottom: 1px solid #e0e0ec;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f0f0f8; }
+
+    code {
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      background: #e8e8f2;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.87em;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 7px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.84rem;
+      line-height: 1.75;
+      margin: 0.5rem 0 1.2rem;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    .cm   { color: #6c7086; font-style: italic; }
+    .hx   { color: #cba6f7; }
+    .kw   { color: #89b4fa; }
+    .st   { color: #a6e3a1; }
+    .sw-ok  { color: #a6e3a1; font-weight: 700; }
+    .sw-w   { color: #f9e2af; font-weight: 700; }
+    .sw-err { color: #f38ba8; font-weight: 700; }
+
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .tok { background: #d4edda; color: #155724; }
+    .twn { background: #fff3cd; color: #856404; }
+    .ter { background: #f8d7da; color: #721c24; }
+    .tin { background: #d1ecf1; color: #0c5460; }
+
+    .diagram {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+      margin: 0.8rem 0 0.8rem;
+    }
+    .diagram-box {
+      border: 1px solid #dde;
+      border-radius: 9px;
+      padding: 0.85rem 1.2rem;
+      background: #fff;
+      min-width: 140px;
+      text-align: center;
+      font-style: normal;
+      box-shadow: 0 6px 18px rgba(18, 18, 30, 0.08);
+    }
+    .diagram-arrow {
+      font-size: 1.6rem;
+      color: #bbb;
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit,minmax(220px,1fr));
+      gap: 0.75rem;
+      margin-top: 0.8rem;
+    }
+    .pill {
+      display: inline-block;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fff;
+      background: #0f3460;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+    }
+
+    details {
+      border: 1px solid #dde;
+      border-radius: 7px;
+      margin: 1rem 0;
+    }
+    summary {
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      background: #f0f0f8;
+      border-radius: 7px;
+      user-select: none;
+      list-style: none;
+    }
+    summary::before { content: '▶  '; font-size: 0.7rem; }
+    details[open] summary::before { content: '▼  '; }
+    details[open] summary { border-radius: 7px 7px 0 0; border-bottom: 1px solid #dde; }
+    details > pre, details > p { margin: 0; padding: 1rem 1.25rem; }
+
+    .note {
+      border-left: 4px solid var(--accent2);
+      padding: 0.6rem 0.75rem;
+      background: #fff;
+      margin: 1rem 0;
+      border-radius: 0 7px 7px 0;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: #999;
+      padding: 1.5rem;
+      border-top: 1px solid #e0e0ec;
+      margin-top: 1rem;
+    }
+    footer a { color: var(--accent2); text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .diagram { flex-direction: column; align-items: stretch; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="label">ISO 7816-4 · Secure Messaging · 2026-03-13</div>
+  <h1>Ephemeral Session Keys</h1>
+  <p>Per-transaction derived session keys keep every APDU sealed, authenticated, and bound to this exact exchange.</p>
+</header>
+
+<main>
+
+  <h2>Why ephemeral?</h2>
+  <p>Master keys used by issuers (AID providers, car keys, banks) never leave the secure element. Instead, each secure-messaging session derives short-lived <strong>ephemeral keys</strong> from that master using a counter, a label, and fixed diversification data. Since the AES-CMAC or HMAC output only lives for this dialogue, replay, telemetry leaks, and partial key exposure are vastly harder.</p>
+  <p>Today’s trace will assume the terminal and card share a static <code>K<sub>enc</sub></code> &amp; <code>K<sub>mac</sub></code> master pair. Each exchange increments a counter and runs it through the KDF to produce session <code>SK<sub>enc</sub></code> and <code>SK<sub>mac</sub>.</p>
+  <p>Those session keys are <strong>unique to each authenticated command + response pair</strong>. The counter is bumped for every command the terminal sends, so the next APDU derives a fresh SK even within the same session. The card enforces tight counter fulfilment so a replayed MAC immediately fails.</p>
+
+  <h2>Secure-messaging ingredients</h2>
+  <table>
+    <tr><th>Element</th><th>Role</th></tr>
+    <tr><td><code>K<sub>enc</sub></code>, <code>K<sub>mac</sub></code></td><td>Permanent master keys stored in Issuer Security Domain (ISD) or SAM; never sent over NFC.</td></tr>
+    <tr><td><code>Session counter</code></td><td>16-bit counter (or 4 bytes for DES) incremented for each command/response pair; ensures freshness.</td></tr>
+    <tr><td><code>Derivation constant</code></td><td>Fixed label values from ISO 7816-4 (e.g. <code>0x0182</code> for ENC, <code>0x0181</code> for MAC).</td></tr>
+    <tr><td><code>Algorithm</code></td><td>CMAC-AES128, HMAC-SHA256, or ISO 18033-2 KDF layered on the counter + label.</td></tr>
+  </table>
+
+  <h2>Derivation flow</h2>
+  <p>The counter + label + context sphere feed the KDF. The terminal and card reproduce the same SKs because all inputs are deterministic.</p>
+  <div class="diagram">
+    <div class="diagram-box">
+      Master keys<br><span class="pill">K<sub>enc</sub>, K<sub>mac</sub></span>
+    </div>
+    <div class="diagram-arrow">→</div>
+    <div class="diagram-box">
+      Counter + label + context<br><span class="pill">C, L, AID, T</span>
+    </div>
+    <div class="diagram-arrow">→</div>
+    <div class="diagram-box">
+      KDF (CMAC / HMAC)<br><span class="pill">ISO 7816-4</span>
+    </div>
+    <div class="diagram-arrow">→</div>
+    <div class="diagram-box">
+      Session keys<br><span class="pill">SK<sub>enc</sub>, SK<sub>mac</sub></span>
+    </div>
+  </div>
+
+  <div class="flow-grid">
+    <div class="note">
+      <strong>Counter scope:</strong> either per APDU or per logical channel (tag 9F36 in EMV). Never reuse the same counter with a new host.\n
+    </div>
+    <div class="note">
+      <strong>Context data:</strong> includes terminal challenge, card challenge, AID, key version, and sometimes PSE name. Context ensures divergent card clones never derive the same session key.
+    </div>
+  </div>
+
+  <h2>Formula</h2>
+  <p>Combine the counter, label, and expected output length into a single message before passing it to CMAC. </p>
+  <pre><code>SK = CMAC<sub>K<sub>master</sub></sub>( counter || label || context || length )</code></pre>
+  <p>ISO 18033-2 allows a PRF: <code>SK = PRF<sub>K</sub>(counter || label || data)</code>, while EMV uses <code>0x01</code>/<code>0x02</code> or <code>0x03</code> as the label byte to switch between ENC, MAC, and DEK.</p>
+
+  <h2>Practical example — VERIFY PIN with ENC + MAC</h2>
+  <p>Session counter starts at <code>0x0050</code>; a single VERIFY PIN wraps the PIN block in AES-CBC (ENC) and appends MAC (AES-CMAC) over the entire APDU plus the counter.</p>
+  <pre><code>Terminal → Card (Case 4):
+00  20  00  80  14  8D F5 A2 7A 02 10 84 17 54 30 82 45 56 83 10  45 23 59 10 03  90
+                                   │                                  │
+                                   └── encrypted PIN (8 bytes)        └─ Le=0x90 (expect MAC & SW)
+
+Card → Terminal:
+      9F 36 02  00 50                      ← counter
+      8A 02  05 00                        ← status (verification ret? 0x9000) + MAC (first 8 bytes)
+      (MAC verified using SK<sub>mac</sub>, SW1=90 SW2=00)
+ </code></pre>
+  <p><strong>Notes:</strong> The counter is embedded within the MAC input even though the terminal already sends it; this ensures the card is synchronised. If the MAC check fails, the card replies <code>63 CX</code> with retries.</p>
+
+  <h2>Session lifecycle checklist</h2>
+  <ul>
+    <li>Initiate counter and choose KDF label when the secure channel is opened (SELECT or MUTUAL AUTH).</li>
+    <li>Derive SK<sub>enc</sub> and SK<sub>mac</sub> on both terminal and card before sending sensitive data.</li>
+    <li>Wrap all data fields in ENC and append MAC to the same APDU (w/ counter &amp; Le). If using supplementary data (e.g. GET DATA), refresh SK per command.</li>
+    <li>Verify SW always—SW1/SW2 might be protected by MAC. Treat <code>61 xx</code> and <code>6C xx</code> as MAC-covered responses.</li>
+    <li>Increment counter after each command/response pair and persist it in the terminal (and optionally in the card’s volatile state).</li>
+  </ul>
+
+  <details>
+    <summary>🐍 Python snippet — derive session key &amp; verify MAC (PyCryptodome)</summary>
+<pre><code>from Crypto.Cipher import AES
+from Crypto.Hash import CMAC, HMAC, SHA256
+
+def derive_session_key(master_key: bytes, counter: int, label: bytes, length: int = 16) -> bytes:
+    counter_bytes = counter.to_bytes(2, "big")
+    info = counter_bytes + label + b"\x00\x00"  # context placeholder; keep deterministic
+    cobj = CMAC.new(master_key, ciphermod=AES)
+    cobj.update(info)
+    return cobj.digest()[:length]
+
+def verify_mac(session_key: bytes, data: bytes, mac: bytes) -> bool:
+    cobj = CMAC.new(session_key, ciphermod=AES)
+    cobj.update(data)
+    return cobj.digest()[:len(mac)] == mac
+
+# usage
+SKMAC = derive_session_key(b"mastermac012345", 0x0050, b"\x01\x82")
+payload = b"\x00\x20\x00\x80\x14" + b"\x8d\xf5\xa2\x7a\x02\x10\x84\x17\x54\x30\x82\x45\x56\x83\x10\x45\x23\x59\x10\x03\x90"
+mac = bytes.fromhex("5A6B3C7D8E9F1201")
+print("MAC OK?", verify_mac(SKMAC, payload, mac))</code></pre>
+  </details>
+
+  <details>
+    <summary>⚠️ Threats to ephemeral keys</summary>
+    <p><strong>Replay</strong> — mitigation: strong counters + MAC include counter &amp; SW.</p>
+    <p><strong>MAC forgery</strong> — mitigation: HMAC/CMAC with full-length keys and constant-time comparison (no truncated MAC)</p>
+    <p><strong>Weak KDF</strong> — mitigation: use ISO 7816-4 labels, never reuse label/counter combos across logical channels</p>
+    <p><strong>Desynchronisation</strong> — mitigation: terminal stores last counter, card replies <code>6A 84</code> or <code>6A 86</code> when it notices gaps (trigger re-auth).</p>
+  </details>
+
+  <details>
+    <summary>💡 Bonus: why SW needs authentication</summary>
+    <p>SW1/SW2 may leak data if not MAC-protected. For example, sending <code>90 00</code> in plain, an attacker could drop the MAC and claim success. Always treat SW as part of the MAC scope, especially when a card responds with <code>61 xx</code> (SW1=0x61 is itself MAC-protected) or when SW1=0x6C (wrong length).</p>
+  </details>
+
+</main>
+
+<footer>
+  <a href="https://github.com/learn-nfc-world">learn-nfc-world</a> · ISO/IEC 7816-4 · 2026-03-13 · Next: file structures (MF/DF/EF) or secure messaging counters?
+</footer>
+
+</body>
+</html>
