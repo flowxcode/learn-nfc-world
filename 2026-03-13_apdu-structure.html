@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ISO 7816-4 · APDU Structure</title>
+  <style>
+    :root {
+      --bg:       #f8f9fa;
+      --fg:       #1a1a2e;
+      --accent:   #0f3460;
+      --accent2:  #e94560;
+      --code-bg:  #1e1e2e;
+      --code-fg:  #cdd6f4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1.4rem 2rem;
+      border-bottom: 4px solid var(--accent2);
+    }
+    header .label {
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      opacity: 0.65;
+      margin-bottom: 0.25rem;
+    }
+    header h1 { font-size: 1.55rem; font-weight: 700; }
+    header p  { margin-top: 0.35rem; opacity: 0.82; font-size: 0.93rem; }
+
+    /* ── Layout ── */
+    main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    /* ── Section headings ── */
+    h2 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      border-left: 4px solid var(--accent2);
+      padding-left: 0.6rem;
+      margin: 2.2rem 0 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    p { margin-bottom: 0.75rem; }
+
+    /* ── Byte diagram ── */
+    .byte-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin: 1rem 0 0.5rem;
+      align-items: flex-end;
+    }
+    .byte-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .byte-box {
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 5px;
+      min-width: 52px;
+      text-align: center;
+      color: #1a1a2e;
+    }
+    .byte-label {
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: #666;
+      text-align: center;
+    }
+    .opt .byte-box {
+      border: 2px dashed #bbb;
+      background: #ececf4 !important;
+      color: #888;
+    }
+    .sep {
+      font-size: 1.3rem;
+      color: #bbb;
+      padding-bottom: 6px;
+      align-self: flex-end;
+    }
+
+    /* byte colours (Catppuccin-ish palette) */
+    .cla   { background: #cba6f7; }
+    .ins   { background: #89b4fa; }
+    .p12   { background: #a6e3a1; }
+    .lc    { background: #f9e2af; }
+    .data  { background: #fab387; }
+    .le    { background: #89dceb; }
+    .sw    { background: #f38ba8; }
+    .rdata { background: #a6e3a1; }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+      margin: 0.5rem 0 1.2rem;
+    }
+    th {
+      background: var(--accent);
+      color: #fff;
+      text-align: left;
+      padding: 0.42rem 0.75rem;
+      font-size: 0.75rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    td {
+      padding: 0.42rem 0.75rem;
+      border-bottom: 1px solid #e0e0ec;
+      vertical-align: top;
+    }
+    tr:nth-child(even) td { background: #f0f0f8; }
+
+    /* ── Inline code ── */
+    code {
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      background: #e8e8f2;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.87em;
+    }
+
+    /* ── Code blocks ── */
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 7px;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-family: 'Cascadia Code', 'Fira Code', 'Courier New', monospace;
+      font-size: 0.84rem;
+      line-height: 1.75;
+      margin: 0.5rem 0 1.2rem;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    .cm   { color: #6c7086; font-style: italic; } /* comment */
+    .hx   { color: #cba6f7; }                     /* hex bytes */
+    .kw   { color: #89b4fa; }                     /* keyword */
+    .st   { color: #a6e3a1; }                     /* string / good */
+    .sw-ok  { color: #a6e3a1; font-weight: 700; }
+    .sw-w   { color: #f9e2af; font-weight: 700; }
+    .sw-err { color: #f38ba8; font-weight: 700; }
+
+    /* ── Status word tags ── */
+    .tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 3px;
+      text-transform: uppercase;
+    }
+    .tok { background: #d4edda; color: #155724; }
+    .twn { background: #fff3cd; color: #856404; }
+    .ter { background: #f8d7da; color: #721c24; }
+    .tin { background: #d1ecf1; color: #0c5460; }
+
+    /* ── 4-case grid ── */
+    .cases {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin: 0.75rem 0 1rem;
+    }
+    .case-box {
+      background: #fff;
+      border: 1px solid #dde;
+      border-radius: 7px;
+      padding: 0.85rem 1rem;
+    }
+    .case-box h4 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+    .flow {
+      font-family: 'Cascadia Code', 'Fira Code', monospace;
+      font-size: 0.8rem;
+      line-height: 1.9;
+    }
+    .flow .dir { color: #888; font-size: 0.72rem; }
+    .case-box p { font-size: 0.8rem; color: #555; margin-top: 0.5rem; margin-bottom: 0; }
+
+    /* ── Collapsible ── */
+    details {
+      border: 1px solid #dde;
+      border-radius: 7px;
+      margin: 1rem 0;
+    }
+    summary {
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      background: #f0f0f8;
+      border-radius: 7px;
+      user-select: none;
+      list-style: none;
+    }
+    summary::before { content: '▶  '; font-size: 0.7rem; }
+    details[open] summary::before { content: '▼  '; }
+    details[open] summary { border-radius: 7px 7px 0 0; border-bottom: 1px solid #dde; }
+    details > pre, details > p { margin: 0; padding: 1rem 1.25rem; }
+
+    footer {
+      text-align: center;
+      font-size: 0.76rem;
+      color: #999;
+      padding: 1.5rem;
+      border-top: 1px solid #e0e0ec;
+      margin-top: 1rem;
+    }
+    footer a { color: var(--accent2); text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .cases { grid-template-columns: 1fr; }
+      header { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="label">ISO 7816-4 · learn-nfc-world · 2026-03-13</div>
+  <h1>APDU — Command &amp; Response Structure</h1>
+  <p>The universal byte-level language that every smart card, secure element, SIM, and eSIM speaks.</p>
+</header>
+
+<main>
+
+  <!-- ════════════════════════════════════════════ INTRO -->
+  <h2>What is an APDU?</h2>
+  <p>
+    <strong>APDU</strong> (Application Protocol Data Unit) is the message format defined by
+    <strong>ISO/IEC 7816-4</strong> for the dialogue between a <em>terminal</em> (reader, phone, HSM)
+    and an <em>ICC</em> (Integrated Circuit Card — smart card, SE, SIM, eSIM, PIV…).
+    Every command you will ever send — SELECT, READ BINARY, VERIFY PIN, INTERNAL AUTHENTICATE — is a
+    C-APDU. Every card reply is an R-APDU.
+  </p>
+  <p>
+    The protocol is strictly <strong>half-duplex and command–response</strong>:
+    the terminal always initiates, the card always responds. The card never speaks unsolicited.
+  </p>
+
+  <!-- ════════════════════════════════════════════ C-APDU -->
+  <h2>Command APDU (C-APDU)</h2>
+  <p>
+    A command has a mandatory 4-byte <strong>header</strong> (CLA INS P1 P2)
+    and an optional body (Lc + Data + Le).
+  </p>
+
+  <div class="byte-row">
+    <div class="byte-cell">
+      <div class="byte-box cla">CLA</div>
+      <div class="byte-label">Class</div>
+    </div>
+    <div class="byte-cell">
+      <div class="byte-box ins">INS</div>
+      <div class="byte-label">Instruction</div>
+    </div>
+    <div class="byte-cell">
+      <div class="byte-box p12">P1</div>
+      <div class="byte-label">Param 1</div>
+    </div>
+    <div class="byte-cell">
+      <div class="byte-box p12">P2</div>
+      <div class="byte-label">Param 2</div>
+    </div>
+    <div class="sep">│</div>
+    <div class="byte-cell opt">
+      <div class="byte-box lc">Lc</div>
+      <div class="byte-label">optional</div>
+    </div>
+    <div class="byte-cell opt">
+      <div class="byte-box data">Data…</div>
+      <div class="byte-label">optional</div>
+    </div>
+    <div class="sep">│</div>
+    <div class="byte-cell opt">
+      <div class="byte-box le">Le</div>
+      <div class="byte-label">optional</div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Field</th><th>Size</th><th>Meaning</th></tr>
+    <tr>
+      <td><code>CLA</code></td><td>1 B</td>
+      <td>
+        <strong>Class byte</strong> — command category and logical channel.<br>
+        <code>00</code> = ISO interindustry &nbsp;·&nbsp;
+        <code>80</code>/<code>A0</code> = proprietary &nbsp;·&nbsp;
+        <code>0X</code> bits 0–1 = channel number (0–3).
+      </td>
+    </tr>
+    <tr>
+      <td><code>INS</code></td><td>1 B</td>
+      <td>
+        <strong>Instruction</strong> — which operation.<br>
+        <code>A4</code> SELECT &nbsp;·&nbsp; <code>B0</code> READ BINARY &nbsp;·&nbsp;
+        <code>D6</code> UPDATE BINARY &nbsp;·&nbsp; <code>20</code> VERIFY &nbsp;·&nbsp;
+        <code>88</code> INTERNAL AUTHENTICATE. Must be even (ISO rule).
+      </td>
+    </tr>
+    <tr>
+      <td><code>P1 P2</code></td><td>2 B</td>
+      <td>
+        <strong>Parameters</strong> that qualify the instruction: offset, file/key reference,
+        selection mode, option flags. Meaning is INS-specific.
+      </td>
+    </tr>
+    <tr>
+      <td><code>Lc</code></td><td>0 / 1 / 3 B</td>
+      <td>
+        <strong>Length of command data</strong>. Absent when no data is sent.
+        Short form: 1 byte (1–255). Extended form: <code>00 xx xx</code> (1–65535).
+      </td>
+    </tr>
+    <tr>
+      <td><code>Data</code></td><td>Lc bytes</td>
+      <td>Command payload: AID, PIN block, crypto challenge, TLV data…</td>
+    </tr>
+    <tr>
+      <td><code>Le</code></td><td>0 / 1 / 3 B</td>
+      <td>
+        <strong>Maximum response bytes expected</strong>.
+        <code>00</code> = "give me everything" (up to 256 in short form).
+        Extended: <code>00 00 00</code> means up to 65536 bytes.
+      </td>
+    </tr>
+  </table>
+
+  <!-- ════════════════════════════════════════════ R-APDU -->
+  <h2>Response APDU (R-APDU)</h2>
+  <p>
+    The card always closes with a mandatory 2-byte <strong>status word (SW1 SW2)</strong>,
+    optionally preceded by response data.
+    <strong>Always read SW — it is the card's verdict.</strong>
+  </p>
+
+  <div class="byte-row">
+    <div class="byte-cell opt">
+      <div class="byte-box rdata">Response Data…</div>
+      <div class="byte-label">0 – Le bytes &nbsp;(optional)</div>
+    </div>
+    <div class="sep">│</div>
+    <div class="byte-cell">
+      <div class="byte-box sw">SW1</div>
+      <div class="byte-label">Status byte 1</div>
+    </div>
+    <div class="byte-cell">
+      <div class="byte-box sw">SW2</div>
+      <div class="byte-label">Status byte 2</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════ FOUR CASES -->
+  <h2>The Four APDU Cases</h2>
+  <p>
+    ISO 7816-4 enumerates four structural variants based on whether
+    command data and/or response data are present:
+  </p>
+
+  <div class="cases">
+    <div class="case-box">
+      <h4>Case 1 — neither direction</h4>
+      <div class="flow">
+        <span class="dir">→ Terminal: </span><span style="color:#cba6f7">CLA INS P1 P2</span><br>
+        <span class="dir">← Card:     </span><span style="color:#f38ba8">SW1 SW2</span>
+      </div>
+      <p>No data exchanged. Example: some proprietary resets, DISCONNECT.</p>
+    </div>
+    <div class="case-box">
+      <h4>Case 2 — card sends data</h4>
+      <div class="flow">
+        <span class="dir">→ Terminal: </span><span style="color:#cba6f7">CLA INS P1 P2</span> <span style="color:#89dceb">Le</span><br>
+        <span class="dir">← Card:     </span><span style="color:#a6e3a1">Data</span> <span style="color:#f38ba8">SW1 SW2</span>
+      </div>
+      <p>Examples: READ BINARY, GET DATA, GET RESPONSE, GET CHALLENGE.</p>
+    </div>
+    <div class="case-box">
+      <h4>Case 3 — terminal sends data</h4>
+      <div class="flow">
+        <span class="dir">→ Terminal: </span><span style="color:#cba6f7">CLA INS P1 P2</span> <span style="color:#f9e2af">Lc</span> <span style="color:#fab387">Data</span><br>
+        <span class="dir">← Card:     </span><span style="color:#f38ba8">SW1 SW2</span>
+      </div>
+      <p>Examples: UPDATE BINARY, VERIFY PIN, PUT DATA, EXTERNAL AUTHENTICATE.</p>
+    </div>
+    <div class="case-box">
+      <h4>Case 4 — both directions</h4>
+      <div class="flow">
+        <span class="dir">→ Terminal: </span><span style="color:#cba6f7">CLA INS P1 P2</span> <span style="color:#f9e2af">Lc</span> <span style="color:#fab387">Data</span> <span style="color:#89dceb">Le</span><br>
+        <span class="dir">← Card:     </span><span style="color:#a6e3a1">Data</span> <span style="color:#f38ba8">SW1 SW2</span>
+      </div>
+      <p>Examples: SELECT (by AID), INTERNAL AUTHENTICATE, MANAGE SECURITY ENVIRONMENT.</p>
+    </div>
+  </div>
+
+  <p>
+    <strong>Note on T=0 transport:</strong> T=0 (contact) does not natively support Case 4.
+    The card signals pending data with <code>61 xx</code>, and the terminal issues a
+    <code>GET RESPONSE</code> (Case 2) to retrieve it. T=1 and T=CL (contactless) handle
+    Case 4 transparently.
+  </p>
+
+  <!-- ════════════════════════════════════════════ STATUS WORDS -->
+  <h2>Status Words (SW1 SW2) — Quick Reference</h2>
+
+  <table>
+    <tr><th>SW1 SW2</th><th>Meaning</th><th>Class</th></tr>
+    <tr><td><code>90 00</code></td><td>Success — command completed normally</td><td><span class="tag tok">OK</span></td></tr>
+    <tr><td><code>61 xx</code></td><td>Success — <code>xx</code> more bytes available; issue GET RESPONSE</td><td><span class="tag tin">INFO</span></td></tr>
+    <tr><td><code>62 xx</code></td><td>Warning — state unchanged (e.g. EOF reached, NV memory unchanged)</td><td><span class="tag twn">WARN</span></td></tr>
+    <tr><td><code>63 Cx</code></td><td>Warning — counter = <code>x</code> (PIN retries remaining after wrong attempt)</td><td><span class="tag twn">WARN</span></td></tr>
+    <tr><td><code>64 00</code></td><td>Execution error — NV memory state unchanged</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>65 81</code></td><td>Execution error — memory failure (NV write failed)</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>67 00</code></td><td>Wrong length — Lc or Le incorrect</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>68 81</code></td><td>Logical channel not supported</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>69 82</code></td><td>Security status not satisfied (authentication required)</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>69 83</code></td><td>Authentication method blocked (PIN blocked)</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>69 85</code></td><td>Conditions of use not satisfied</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>69 86</code></td><td>Command not allowed (no current EF selected)</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6A 80</code></td><td>Incorrect parameters in data field (bad TLV, unknown tag…)</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6A 82</code></td><td>File or application not found</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6A 84</code></td><td>Not enough memory space</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6A 86</code></td><td>Incorrect parameters P1-P2</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6D 00</code></td><td>Instruction not supported or invalid</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6E 00</code></td><td>Class not supported</td><td><span class="tag ter">ERR</span></td></tr>
+    <tr><td><code>6F 00</code></td><td>Unknown / unspecified error ("card internal error")</td><td><span class="tag ter">ERR</span></td></tr>
+  </table>
+
+  <!-- ════════════════════════════════════════════ PRACTICAL EXAMPLE -->
+  <h2>Practical Example — SELECT by AID then READ BINARY</h2>
+  <p>
+    Real byte trace: the terminal selects an application by its AID (Case 4),
+    then reads the first 16 bytes of the currently selected Elementary File (Case 2).
+  </p>
+
+<pre><code><span class="cm">┌─ Step 1: SELECT by AID ─────────────────────────────────────────────────────┐
+│  Case 4 · terminal sends AID, card returns FCI (File Control Information)   │
+└─────────────────────────────────────────────────────────────────────────────┘</span>
+
+<span class="cm">  C-APDU</span>
+  <span class="hx">00  A4  04  00  07  A0 00 00 00 03 10 10  00</span>
+  <span class="cm">│   │   │   │   │   └────────────────────┘  └─ Le=00 (return FCI)</span>
+  <span class="cm">│   │   │   │   Lc=07   AID (7 bytes)</span>
+  <span class="cm">│   │   │   P2=00  (first or only occurrence)</span>
+  <span class="cm">│   │   P1=04  (select by DF name / AID)</span>
+  <span class="cm">│   INS=A4  SELECT FILE</span>
+  <span class="cm">CLA=00  ISO interindustry, no secure messaging, channel 0</span>
+
+<span class="cm">  R-APDU</span>
+  <span class="hx">6F 18</span>              <span class="cm">┐ tag 6F = FCI Template, length 0x18 = 24 bytes</span>
+    <span class="hx">84 07</span>            <span class="cm">│ tag 84 = DF Name (the AID echoed back)</span>
+      <span class="hx">A0 00 00 00 03 10 10</span>
+    <span class="hx">A5 0D</span>            <span class="cm">│ tag A5 = Proprietary data</span>
+      <span class="hx">9F 38 05</span>        <span class="cm">│   PDOL (Processing Options Data Object List)</span>
+        <span class="hx">9F 66 04 9F 02 06</span>
+      <span class="hx">BF 0C 02</span>        <span class="cm">│   FCI Issuer Discretionary Data</span>
+        <span class="hx">9F 4D 01</span>       <span class="cm">┘</span>
+  <span class="sw-ok">90 00</span>              <span class="cm">← SW: success</span>
+
+
+<span class="cm">┌─ Step 2: READ BINARY — offset 0, expect 16 bytes ───────────────────────────┐
+│  Case 2 · no command data, card sends file content                          │
+└─────────────────────────────────────────────────────────────────────────────┘</span>
+
+<span class="cm">  C-APDU</span>
+  <span class="hx">00  B0  00  00  10</span>
+  <span class="cm">│   │   │   │   Le=10  (expect 16 = 0x10 bytes)</span>
+  <span class="cm">│   │   P1=00  high byte of offset (bit 7 = 0 → short EF, P2 = offset low)</span>
+  <span class="cm">│   │   P2=00  offset low byte → read from byte 0</span>
+  <span class="cm">│   INS=B0  READ BINARY</span>
+  <span class="cm">CLA=00</span>
+
+<span class="cm">  R-APDU</span>
+  <span class="hx">47 50 20 4E 46 43 20 43 61 72 64 20 20 20 20 20</span>   <span class="cm">← 16 bytes of EF data</span>
+  <span class="cm">"GP NFC Card        " (ASCII)</span>
+  <span class="sw-ok">90 00</span>  <span class="cm">← SW: success</span>
+
+
+<span class="cm">┌─ Error case: offset past end of file ───────────────────────────────────────┐</span>
+
+  <span class="hx">00  B0  01  00  10</span>   <span class="cm">← P1=01 sets offset high bit / EF ref; invalid here</span>
+  <span class="sw-err">6B 00</span>                <span class="cm">← Wrong parameters P1-P2</span>
+
+<span class="cm">┌─ Error case: no SELECT before READ BINARY ───────────────────────────────────┐</span>
+
+  <span class="hx">00  B0  00  00  10</span>   <span class="cm">← no EF currently selected</span>
+  <span class="sw-err">69 86</span>                <span class="cm">← Command not allowed (no current EF)</span></code></pre>
+
+  <!-- ════════════════════════════════════════════ COLLAPSIBLE PYTHON -->
+  <details>
+    <summary>🐍 Python helper — send APDUs and decode SW (pyscard)</summary>
+<pre><code><span class="kw">from</span> smartcard.System <span class="kw">import</span> readers
+<span class="kw">from</span> smartcard.util  <span class="kw">import</span> toHexString
+
+<span class="kw">def</span> <span class="st">sw_meaning</span>(sw1: int, sw2: int) -> str:
+    sw = (sw1 << 8) | sw2
+    <span class="kw">if</span> sw == 0x9000: <span class="kw">return</span> <span class="st">"✓ OK"</span>
+    <span class="kw">if</span> sw1 == 0x61:  <span class="kw">return</span> <span class="st">f"✓ OK — {sw2} bytes pending, issue GET RESPONSE"</span>
+    <span class="kw">if</span> sw1 == 0x63 <span class="kw">and</span> (sw2 & 0xF0) == 0xC0:
+        <span class="kw">return</span> <span class="st">f"✗ Wrong PIN — {sw2 & 0x0F} retries left"</span>
+    table = {
+        0x6700: <span class="st">"✗ Wrong length (Lc/Le)"</span>,
+        0x6982: <span class="st">"✗ Security status not satisfied"</span>,
+        0x6983: <span class="st">"✗ PIN blocked"</span>,
+        0x6985: <span class="st">"✗ Conditions of use not satisfied"</span>,
+        0x6986: <span class="st">"✗ No current EF selected"</span>,
+        0x6A80: <span class="st">"✗ Wrong data (bad TLV)"</span>,
+        0x6A82: <span class="st">"✗ File / AID not found"</span>,
+        0x6A86: <span class="st">"✗ Wrong P1-P2"</span>,
+        0x6D00: <span class="st">"✗ INS not supported"</span>,
+        0x6E00: <span class="st">"✗ CLA not supported"</span>,
+        0x6F00: <span class="st">"✗ Unknown card error"</span>,
+    }
+    <span class="kw">return</span> table.get(sw, <span class="st">f"? Unknown SW {sw1:02X} {sw2:02X}"</span>)
+
+
+<span class="kw">def</span> <span class="st">send</span>(conn, apdu: list[int]):
+    data, sw1, sw2 = conn.transmit(apdu)
+    print(<span class="st">f"→ {toHexString(apdu)}"</span>)
+    print(<span class="st">f"← {toHexString(data) or '(no data)'} | SW {sw1:02X} {sw2:02X} — {sw_meaning(sw1,sw2)}"</span>)
+    <span class="kw">return</span> data, sw1, sw2
+
+
+<span class="cm"># ── Connect and run the trace above ──────────────────────────────────────────</span>
+r    = readers()[0]
+conn = r.createConnection()
+conn.connect()
+
+SELECT_AID   = [0x00, 0xA4, 0x04, 0x00, 0x07,
+                0xA0, 0x00, 0x00, 0x00, 0x03, 0x10, 0x10, 0x00]
+READ_BINARY  = [0x00, 0xB0, 0x00, 0x00, 0x10]
+
+send(conn, SELECT_AID)
+send(conn, READ_BINARY)</code></pre>
+  </details>
+
+  <!-- ════════════════════════════════════════════ CHEAT SHEET -->
+  <details>
+    <summary>📋 One-line APDU cheat sheet — most common commands</summary>
+    <table>
+      <tr><th>Command</th><th>INS</th><th>Typical APDU skeleton</th></tr>
+      <tr><td>SELECT by AID</td><td><code>A4</code></td><td><code>00 A4 04 00 &lt;Lc&gt; &lt;AID&gt; 00</code></td></tr>
+      <tr><td>SELECT by File ID</td><td><code>A4</code></td><td><code>00 A4 00 00 02 &lt;FID&gt;</code></td></tr>
+      <tr><td>READ BINARY</td><td><code>B0</code></td><td><code>00 B0 &lt;P1&gt; &lt;P2&gt; &lt;Le&gt;</code></td></tr>
+      <tr><td>UPDATE BINARY</td><td><code>D6</code></td><td><code>00 D6 &lt;P1&gt; &lt;P2&gt; &lt;Lc&gt; &lt;data&gt;</code></td></tr>
+      <tr><td>VERIFY PIN</td><td><code>20</code></td><td><code>00 20 00 &lt;key-ref&gt; &lt;Lc&gt; &lt;PIN block&gt;</code></td></tr>
+      <tr><td>CHANGE PIN</td><td><code>24</code></td><td><code>00 24 00 &lt;key-ref&gt; &lt;Lc&gt; &lt;old+new PIN&gt;</code></td></tr>
+      <tr><td>GET DATA</td><td><code>CA</code></td><td><code>00 CA &lt;P1&gt; &lt;P2&gt; &lt;Le&gt;</code></td></tr>
+      <tr><td>GET RESPONSE</td><td><code>C0</code></td><td><code>00 C0 00 00 &lt;xx from 61 xx&gt;</code></td></tr>
+      <tr><td>INT. AUTHENTICATE</td><td><code>88</code></td><td><code>00 88 00 &lt;algo-ref&gt; &lt;Lc&gt; &lt;challenge&gt; &lt;Le&gt;</code></td></tr>
+      <tr><td>EXT. AUTHENTICATE</td><td><code>82</code></td><td><code>00 82 00 &lt;key-ref&gt; &lt;Lc&gt; &lt;resp&gt;</code></td></tr>
+      <tr><td>MANAGE SE</td><td><code>22</code></td><td><code>00 22 &lt;P1&gt; &lt;P2&gt; &lt;Lc&gt; &lt;TLV&gt;</code></td></tr>
+    </table>
+  </details>
+
+</main>
+
+<footer>
+  <a href="https://github.com/learn-nfc-world">learn-nfc-world</a> ·
+  ISO/IEC 7816-4 · 2026-03-13 ·
+  Next: file structures (MF / DF / EF) or APDU secure messaging?
+</footer>
+
+</body>
+</html>
